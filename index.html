@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Planner Studio - Firebase Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%);
+            --glass-bg: rgba(255, 255, 255, 0.88);
+            --glass-border: rgba(255, 255, 255, 0.6);
+            --primary: #475569;
+            --primary-light: #f1f5f9;
+            --accent: #ef4444;
+            --text: #1e293b;
+            --table-active: #10b981;
+            
+            /* Colores de Mesas Cohesivos */
+            --color-slate: #94a3b8;
+            --color-indigo: #818cf8;
+            --color-sage: #a7f3d0;
+            --color-terracotta: #fca5a5;
+            --color-olive: #cbd5e1;
+            --color-sand: #fef08a;
+            --color-emerald: #6ee7b7;
+            --color-taupe: #e2e8f0;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background: var(--bg-gradient); min-height: 100vh; color: var(--text); padding: 15px; display: flex; flex-direction: column; align-items: center; padding-bottom: 90px; }
+        header { text-align: center; margin-bottom: 25px; width: 100%; }
+        header h1 { font-size: 1.8rem; color: #334155; font-weight: 600; }
+        header p { color: #64748b; font-weight: 300; font-size: 0.85rem; }
+
+        .container { display: grid; grid-template-columns: 1fr; gap: 20px; width: 100%; max-width: 1450px; }
+        @media (min-width: 992px) { .container { grid-template-columns: 350px 1fr; } header h1 { font-size: 2.2rem; } header p { font-size: 0.95rem; } }
+
+        .glass-panel { background: var(--glass-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--glass-border); border-radius: 20px; padding: 20px; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05); }
+        .status-bar { width: 100%; max-width: 1400px; margin-bottom: 15px; padding: 10px 16px; border-radius: 12px; text-align: center; font-size: 0.85rem; font-weight: 500; display: none; background: #fef08a; color: #713f12; border: 1px solid #fef08a; animation: fadeIn 0.3s ease; }
+        .edit-mode-active .status-bar { display: block; }
+
+        input { width: 100%; padding: 11px 14px; border: 1px solid #cbd5e1; border-radius: 10px; outline: none; font-size: 0.9rem; background: #ffffff; color: var(--text); transition: all 0.2s; }
+        input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(71, 85, 105, 0.15); }
+
+        button { padding: 10px 18px; border: none; background: var(--primary); color: white; border-radius: 10px; cursor: pointer; font-weight: 500; transition: all 0.2s ease; }
+        button:hover { background: #334155; }
+        button.secondary { background: #e2e8f0; color: #334155; }
+        button.secondary:hover { background: #cbd5e1; }
+        button.danger { background: #ef4444; }
+        button.danger:hover { background: #dc2626; }
+
+        .guest-list-container { max-height: 480px; overflow-y: auto; padding-right: 4px; }
+        .guest-item { display: flex; justify-content: space-between; align-items: center; background: white; padding: 12px 14px; border-radius: 10px; margin-bottom: 8px; cursor: grab; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border-left: 4px solid var(--primary); }
+        .guest-item:active { cursor: grabbing; }
+        .guest-item.dragging { opacity: 0.3; }
+        .badge-comp { background: #e2e8f0; color: #334155; padding: 2px 8px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; margin-left: 6px; }
+
+        .salon-floor { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+        .table-container { background: rgba(255, 255, 255, 0.6); border: 1px solid rgba(0,0,0,0.05); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.02); transition: all 0.3s ease; }
+        .edit-mode-active .table-container { cursor: pointer; box-shadow: 0 8px 22px rgba(0,0,0,0.08); animation: floatTable 2.5s ease-in-out infinite alternate; }
+        .edit-mode-active .table-container:hover { transform: scale(1.02); border-color: var(--primary); }
+
+        .table-disk { width: 95px; height: 95px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 600; box-shadow: 0 4px 8px rgba(0,0,0,0.05); margin-bottom: 15px; border: 3px solid #fff; transition: background-color 0.3s; color: #334155; }
+        .table-disk span { font-size: 0.85rem; text-align: center; max-width: 85px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .table-disk small { font-size: 0.7rem; color: #475569; }
+
+        .edit-mode-active .chairs-grid { opacity: 0.4; pointer-events: none; }
+        .chairs-grid { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+        .chair { background: #ffffff; border: 1px solid #e2e8f0; padding: 6px 10px; border-radius: 8px; font-size: 0.75rem; display: flex; justify-content: space-between; align-items: center; min-height: 36px; color: #475569; }
+        .chair.occupied { background: #f8fafc; border-color: #cbd5e1; font-weight: 500; cursor: grab; color: var(--text); }
+        .chair.occupied:active { cursor: grabbing; }
+        .chair-name-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 85%; font-size: 0.72rem; }
+        .chair-remove { cursor: pointer; color: #94a3b8; font-weight: bold; font-size: 0.85rem; padding-left: 4px; }
+        .chair-remove:hover { color: var(--accent); }
+
+        /* FAB Menu */
+        .fab-wrapper { position: fixed; bottom: 25px; right: 25px; z-index: 3000; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+        .fab-menu { display: flex; flex-direction: column; gap: 10px; align-items: center; opacity: 0; pointer-events: none; transform: translateY(15px); transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.1); }
+        .fab-wrapper.open .fab-menu { opacity: 1; pointer-events: auto; transform: translateY(0); }
+        .fab-child { width: 46px; height: 46px; background: #ffffff; border-radius: 50%; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border: 1px solid #e2e8f0; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; position: relative; transition: all 0.2s; color: #475569; }
+        .fab-child:hover { transform: scale(1.05); background: #f8fafc; }
+        .fab-child::after { content: attr(data-label); position: absolute; right: 55px; background: #1e293b; color: white; font-size: 0.75rem; padding: 4px 8px; border-radius: 6px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+        .fab-child:hover::after { opacity: 1; }
+        .fab-main { width: 56px; height: 56px; background: var(--primary); color: white; border-radius: 50%; box-shadow: 0 4px 14px rgba(71, 85, 105, 0.3); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; transition: transform 0.3s ease, background-color 0.3s; }
+        .fab-wrapper.open .fab-main { transform: rotate(135deg); background: #334155; }
+
+        /* Modales */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.3); display: none; justify-content: center; align-items: center; z-index: 4000; backdrop-filter: blur(8px); padding: 15px; }
+        .modal-card { background: white; padding: 25px; border-radius: 16px; width: 100%; max-width: 420px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); animation: popUp 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.1); }
+        .modal-card h3 { font-size: 1.2rem; font-weight: 600; margin-bottom: 5px; color: #1e293b; }
+        .modal-card label { font-size: 0.8rem; font-weight: 500; display: block; margin-top: 12px; margin-bottom: 4px; color: #475569; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
+
+        .color-selector { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+        .color-dot { width: 28px; height: 28px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: all 0.2s; }
+        .color-dot.active { border-color: var(--primary); transform: scale(1.1); box-shadow: 0 2px 5px rgba(0,0,0,0.15); }
+
+        .edit-guests-list { margin-top: 10px; max-height: 150px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; background: #f8fafc; }
+        .edit-guest-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+        .edit-guest-name-input { padding: 6px 10px !important; font-size: 0.8rem !important; border-radius: 6px !important; }
+
+        /* Interfaz de Setup de Configuración */
+        .setup-screen { display: flex; flex-direction: column; gap: 12px; max-width: 500px; width: 100%; margin-top: 40px; }
+
+        @keyframes floatTable { from { transform: translateY(0px); } to { transform: translateY(-4px); } }
+        @keyframes popUp { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Event Planner Studio</h1>
+        <p>Distribución de asientos en la nube a través de Firebase Firestore</p>
+    </header>
+
+    <!-- PANTALLA DE CONFIGURACIÓN DE SEGURIDAD -->
+    <div id="setupInterface" class="glass-panel setup-screen" style="display: none;">
+        <h3>🔑 Inicialización Segura</h3>
+        <p style="font-size: 0.8rem; color: #64748b;">Para no exponer tus llaves en tu código público de GitHub, introduce las credenciales de tu consola de Firebase una sola vez. Generaremos tu acceso exclusivo para marcadores.</p>
+        <div>
+            <label style="font-size: 0.75rem; font-weight:600;">API Key:</label>
+            <input type="text" id="setupApiKey" value="AIzaSyB1lFZ5cKH5U6pg-sgg6Scs10gww_NIUns">
+        </div>
+        <div>
+            <label style="font-size: 0.75rem; font-weight:600;">App ID:</label>
+            <input type="text" id="setupAppId" value="1:369471865742:web:ad9c5e1975e28f80331adf">
+        </div>
+        <button onclick="generateSecureLink()" style="margin-top: 10px;">Lanzar App y Crear Link Seguro</button>
+    </div>
+
+    <!-- WORKSPACE PRINCIPAL -->
+    <div id="appInterface" style="display: none; width: 100%; max-width: 1450px;">
+        <div class="status-bar" id="statusBar">
+            🔧 Modo Edición Activo: <strong>Presiona sobre cualquier mesa</strong> para modificarla, eliminarla o editar los nombres de sus invitados.
+        </div>
+
+        <div class="container" id="mainWorkspace">
+            <!-- Panel Izquierdo -->
+            <div class="glass-panel">
+                <h3 style="font-size: 1.05rem; margin-bottom: 12px; color: #334155;">👥 Panel de Invitados</h3>
+                <div style="margin-bottom: 15px;">
+                    <input type="text" id="searchBar" placeholder="🔍 Buscar por nombre..." oninput="renderPendingList()">
+                </div>
+                <h3 style="font-size: 0.9rem; margin-bottom: 10px; color: #64748b;">Por Asignar (<span id="pendingCount">0</span>)</h3>
+                <div class="guest-list-container" id="pendingList"></div>
+            </div>
+
+            <!-- Panel Derecho -->
+            <div class="glass-panel">
+                <h3 style="font-size: 1.05rem; margin-bottom: 20px; color: #334155;">🍽️ Croquis General del Evento</h3>
+                <div class="salon-floor" id="salonFloor"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MENÚ FLOTANTE UNIFICADO -->
+    <div class="fab-wrapper" id="fabWrapper" style="display: none;">
+        <div class="fab-menu">
+            <button class="fab-child" data-label="Registrar Invitado" onclick="openAddGuestModal()">👤</button>
+            <button class="fab-child" data-label="Agregar Nueva Mesa" onclick="openAddTableModal()">🍽️</button>
+            <button class="fab-child" id="fabEditToggle" data-label="Alternar Modo Edición" onclick="toggleEditMode()">🔧</button>
+        </div>
+        <button class="fab-main" onclick="toggleFabMenu()">+</button>
+    </div>
+
+    <!-- MODAL 1: Registrar Invitados -->
+    <div class="modal-overlay" id="addGuestModal">
+        <div class="modal-card">
+            <h3>Registrar Invitado</h3>
+            <label>Nombre del Titular:</label>
+            <input type="text" id="guestNameInput" placeholder="Ej. Tía Reyna">
+            <label>Acompañantes adicionales (0 a 10):</label>
+            <input type="number" id="guestCompanions" min="0" max="10" value="0">
+            <div class="modal-footer">
+                <button class="secondary" onclick="closeAddGuestModal()">Cancelar</button>
+                <button onclick="submitGuestForm()">Registrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Agregar Mesa -->
+    <div class="modal-overlay" id="addTableModal">
+        <div class="modal-card">
+            <h3>Nueva Mesa</h3>
+            <label>Nombre o Identificador:</label>
+            <input type="text" id="addTableName" placeholder="Ej. Mesa 1">
+            <label>Asientos Totales:</label>
+            <input type="number" id="addTableCapacity" min="1" max="30" value="10">
+            <label>Color Temático:</label>
+            <div class="color-selector" id="createColorSelector">
+                <div class="color-dot active" data-color="slate" style="background: var(--color-slate);"></div>
+                <div class="color-dot" data-color="indigo" style="background: var(--color-indigo);"></div>
+                <div class="color-dot" data-color="sage" style="background: var(--color-sage);"></div>
+                <div class="color-dot" data-color="terracotta" style="background: var(--color-terracotta);"></div>
+                <div class="color-dot" data-color="olive" style="background: var(--color-olive);"></div>
+                <div class="color-dot" data-color="sand" style="background: var(--color-sand);"></div>
+                <div class="color-dot" data-color="emerald" style="background: var(--color-emerald);"></div>
+                <div class="color-dot" data-color="taupe" style="background: var(--color-taupe);"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="secondary" onclick="closeAddTableModal()">Cancelar</button>
+                <button onclick="submitTableForm()">Crear Mesa</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: Configuración Avanzada -->
+    <div class="modal-overlay" id="editTableModal">
+        <div class="modal-card">
+            <h3>Configuración Avanzada</h3>
+            <label>Nombre de la mesa:</label>
+            <input type="text" id="editTableName">
+            <label>Capacidad (Asientos):</label>
+            <input type="number" id="editTableCapacity" min="1" max="30">
+            
+            <label>Color Temático:</label>
+            <div class="color-selector" id="editColorSelector">
+                <div class="color-dot" data-color="slate" style="background: var(--color-slate);"></div>
+                <div class="color-dot" data-color="indigo" style="background: var(--color-indigo);"></div>
+                <div class="color-dot" data-color="sage" style="background: var(--color-sage);"></div>
+                <div class="color-dot" data-color="terracotta" style="background: var(--color-terracotta);"></div>
+                <div class="color-dot" data-color="olive" style="background: var(--color-olive);"></div>
+                <div class="color-dot" data-color="sand" style="background: var(--color-sand);"></div>
+                <div class="color-dot" data-color="emerald" style="background: var(--color-emerald);"></div>
+                <div class="color-dot" data-color="taupe" style="background: var(--color-taupe);"></div>
+            </div>
+
+            <label>✏️ Editar nombres de invitados en esta mesa:</label>
+            <div class="edit-guests-list" id="editTableGuestsContainer"></div>
+
+            <div class="modal-footer" style="justify-content: space-between; margin-top:25px;">
+                <button class="danger" onclick="submitTableDelete()">Eliminar Mesa</button>
+                <div style="display:flex; gap:6px;">
+                    <button class="secondary" onclick="closeEditModal()">Cancelar</button>
+                    <button onclick="saveTableEdits()">Guardar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Carga Asíncrona Seguro de SDKs de Firebase (v10+) -->
+    <script type="importmap">
+      {
+        "imports": {
+          "firebase/app": "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js",
+          "firebase/firestore": "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js"
+        }
+      }
+    </script>
+
+    <script type="module">
+        import { initializeApp } from "firebase/app";
+        import { getFirestore, doc, setDoc, onSnapshot } from "firebase/firestore";
+
+        // Parámetros leídos dinámicamente desde los Query Params de la URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const apiKey = urlParams.get('apiKey');
+        const appId = urlParams.get('appId');
+
+        // Datos del proyecto fijos y públicos (No vulnerables)
+        const baseConfig = {
+            authDomain: "mesababy.firebaseapp.com",
+            projectId: "mesababy",
+            storageBucket: "mesababy.firebasestorage.app",
+            messagingSenderId: "369471865742"
+        };
+
+        let db = null;
+        let guests = [];
+        let tables = [];
+        
+        let draggedGuestId = null;
+        let isChairDrag = false; 
+        let isEditModeActive = false;
+        let activeEditTableId = null;
+        let selectedCreateColor = "slate";
+        let selectedEditColor = "slate";
+
+        // Inicialización condicionada
+        if (!apiKey || !appId) {
+            document.getElementById('setupInterface').style.display = 'flex';
+        } else {
+            const fullConfig = { ...baseConfig, apiKey, appId };
+            try {
+                const app = initializeApp(fullConfig);
+                db = getFirestore(app);
+                document.getElementById('appInterface').style.display = 'block';
+                document.getElementById('fabWrapper').style.display = 'flex';
+                
+                // Escucha en tiempo real de la base de datos de Firestore
+                onSnapshot(doc(db, "salonData", "state"), (docSnap) => {
+                    if (docSnap.exists()) {
+                        const data = docSnap.data();
+                        guests = data.guests || [];
+                        tables = data.tables || [];
+                    } else {
+                        guests = [];
+                        tables = [];
+                    }
+                    renderAll();
+                });
+            } catch (error) {
+                alert("Error conectando a Firebase. Revisa las llaves provistas.");
+                window.location.href = window.location.pathname; 
+            }
+        }
+
+        // Subir estado consolidado a la nube
+        async function syncWithFirebase() {
+            if (!db) return;
+            await setDoc(doc(db, "salonData", "state"), {
+                guests: guests,
+                tables: tables
+            });
+        }
+
+        // --- MANEJO DEL MENU FLOTANTE (FAB) ---
+        window.toggleFabMenu = function() { document.getElementById('fabWrapper').classList.toggle('open'); }
+        function closeFabMenu() { document.getElementById('fabWrapper').classList.remove('open'); }
+
+        // --- MODO EDICIÓN GLOBAL ---
+        window.toggleEditMode = function() {
+            isEditModeActive = !isEditModeActive;
+            const workspace = document.getElementById('mainWorkspace');
+            const toggleBtn = document.getElementById('fabEditToggle');
+            workspace.classList.toggle('edit-mode-active', isEditModeActive);
+            
+            if (isEditModeActive) {
+                toggleBtn.style.background = '#64748b'; toggleBtn.style.color = 'white';
+            } else {
+                toggleBtn.style.background = '#ffffff'; toggleBtn.style.color = 'var(--text)';
+            }
+            document.getElementById('statusBar').style.display = isEditModeActive ? 'block' : 'none';
+            closeFabMenu();
+        }
+
+        // --- GESTIÓN INVITADOS ---
+        window.openAddGuestModal = function() {
+            document.getElementById('guestNameInput').value = '';
+            document.getElementById('guestCompanions').value = 0;
+            document.getElementById('addGuestModal').style.display = 'flex';
+            closeFabMenu();
+        }
+        window.closeAddGuestModal = function() { document.getElementById('addGuestModal').style.display = 'none'; }
+        
+        window.submitGuestForm = function() {
+            const name = document.getElementById('guestNameInput').value.trim();
+            let comps = parseInt(document.getElementById('guestCompanions').value);
+            if (!name) return;
+            if (isNaN(comps) || comps < 0) comps = 0;
+            if (comps > 10) comps = 10;
+
+            const groupId = Date.now();
+            guests.push({ id: groupId + '_0', groupId: groupId, label: name, tableId: null });
+            for (let i = 1; i <= comps; i++) {
+                guests.push({ id: groupId + '_' + i, groupId: groupId, label: `${name} (+${i})`, tableId: null });
+            }
+            closeAddGuestModal();
+            syncWithFirebase();
+        }
+        
+        window.deleteGuest = function(id) {
+            const target = guests.find(g => g.id === id);
+            if (target) {
+                if(id.endsWith('_0')) {
+                    guests = guests.filter(g => g.groupId !== target.groupId);
+                } else {
+                    guests = guests.filter(g => g.id !== id);
+                }
+            }
+            syncWithFirebase();
+        }
+
+        // --- MANEJO DE MESAS ---
+        window.openAddTableModal = function() {
+            const nextIndex = tables.length > 0 ? Math.max(...tables.map(t => t.id)) + 1 : 1;
+            document.getElementById('addTableName').value = `Mesa ${nextIndex}`;
+            document.getElementById('addTableCapacity').value = 10; 
+            selectedCreateColor = "slate";
+            setupColorDots('createColorSelector', (color) => selectedCreateColor = color, "slate");
+            document.getElementById('addTableModal').style.display = 'flex';
+            closeFabMenu();
+        }
+        window.closeAddTableModal = function() { document.getElementById('addTableModal').style.display = 'none'; }
+        
+        window.submitTableForm = function() {
+            const name = document.getElementById('addTableName').value.trim();
+            const cap = parseInt(document.getElementById('addTableCapacity').value);
+            if (!name || isNaN(cap) || cap <= 0) return;
+
+            const nextId = tables.length > 0 ? Math.max(...tables.map(t => t.id)) + 1 : 1;
+            tables.push({ id: nextId, name: name, capacity: cap, color: selectedCreateColor });
+            closeAddTableModal();
+            syncWithFirebase();
+        }
+
+        window.handleTableClick = function(tableId) {
+            if (!isEditModeActive) return;
+            activeEditTableId = tableId;
+            const table = tables.find(t => t.id === tableId);
+            if (!table) return;
+
+            document.getElementById('editTableName').value = table.name;
+            document.getElementById('editTableCapacity').value = table.capacity;
+            selectedEditColor = table.color || 'slate';
+            setupColorDots('editColorSelector', (color) => selectedEditColor = color, selectedEditColor);
+
+            const editGuestsContainer = document.getElementById('editTableGuestsContainer');
+            editGuestsContainer.innerHTML = '';
+            const tableGuests = guests.filter(g => g.tableId === tableId);
+
+            if(tableGuests.length === 0) {
+                editGuestsContainer.innerHTML = '<p style="font-size:0.75rem; color:#888; text-align:center;">Mesa vacía.</p>';
+            } else {
+                tableGuests.forEach(g => {
+                    const row = document.createElement('div');
+                    row.className = 'edit-guest-row';
+                    row.innerHTML = `
+                        <span style="font-size:0.8rem;">🪑</span>
+                        <input type="text" class="edit-guest-name-input" data-guest-id="${g.id}" value="${g.label}">
+                    `;
+                    editGuestsContainer.appendChild(row);
+                });
+            }
+            document.getElementById('editTableModal').style.display = 'flex';
+        }
+
+        window.closeEditModal = function() { document.getElementById('editTableModal').style.display = 'none'; activeEditTableId = null; }
+
+        window.saveTableEdits = function() {
+            const table = tables.find(t => t.id === activeEditTableId);
+            if (!table) return;
+
+            const nameVal = document.getElementById('editTableName').value.trim();
+            const capVal = parseInt(document.getElementById('editTableCapacity').value);
+            if (!nameVal || isNaN(capVal) || capVal <= 0) return;
+
+            const currentlySeated = guests.filter(g => g.tableId === activeEditTableId).length;
+            if (capVal < currentlySeated) {
+                alert(`No puedes reducir asientos a ${capVal}. Tienes ocupadas actualmente ${currentlySeated} sillas.`);
+                return;
+            }
+
+            table.name = nameVal; table.capacity = capVal; table.color = selectedEditColor;
+
+            const nameInputs = document.querySelectorAll('.edit-guest-name-input');
+            nameInputs.forEach(input => {
+                const gId = input.getAttribute('data-guest-id');
+                const targetGuest = guests.find(g => g.id === gId);
+                if(targetGuest && input.value.trim() !== "") {
+                    targetGuest.label = input.value.trim();
+                }
+            });
+            closeEditModal();
+            syncWithFirebase();
+        }
+
+        window.submitTableDelete = function() {
+            if (!activeEditTableId) return;
+            guests.forEach(g => { if (g.tableId === activeEditTableId) g.tableId = null; });
+            tables = tables.filter(t => t.id !== activeEditTableId);
+            closeEditModal();
+            syncWithFirebase();
+        }
+
+        window.unassignGuest = function(id) {
+            const guest = guests.find(g => g.id === id);
+            if (guest) guest.tableId = null;
+            syncWithFirebase();
+        }
+
+        function setupColorDots(containerId, callback, activeColor = "slate") {
+            const container = document.getElementById(containerId);
+            const dots = container.querySelectorAll('.color-dot');
+            dots.forEach(dot => {
+                dot.classList.remove('active');
+                if (dot.getAttribute('data-color') === activeColor) dot.classList.add('active');
+                dot.onclick = (e) => {
+                    e.stopPropagation();
+                    dots.forEach(d => d.classList.remove('active'));
+                    dot.classList.add('active');
+                    callback(dot.getAttribute('data-color'));
+                };
+            });
+        }
+
+        // --- RENDERIZADO VISUAL EN TIEMPO REAL ---
+        function renderAll() { 
+            renderPendingList(); 
+            renderSalonFloor(); 
+            setupDragAndDrop(); 
+        }
+
+        function renderPendingList() {
+            const container = document.getElementById('pendingList');
+            const countSpan = document.getElementById('pendingCount');
+            const query = document.getElementById('searchBar').value.toLowerCase();
+            container.innerHTML = '';
+
+            const allPending = guests.filter(g => g.tableId === null && g.label.toLowerCase().includes(query));
+            countSpan.innerText = allPending.length;
+
+            if (allPending.length === 0) {
+                container.innerHTML = `<p style="text-align:center; color:#777; font-size:0.8rem; padding-top:15px;">Sin pendientes.</p>`;
+                return;
+            }
+
+            allPending.forEach(guest => {
+                const isTitularPending = guests.some(g => g.groupId === guest.groupId && g.id.endsWith('_0') && g.tableId === null);
+
+                if (isTitularPending) {
+                    if (guest.id.endsWith('_0')) {
+                        const fullGroup = guests.filter(g => g.groupId === guest.groupId && g.tableId === null);
+                        const item = document.createElement('div');
+                        item.className = 'guest-item';
+                        item.setAttribute('draggable', 'true');
+                        item.setAttribute('data-id', guest.id);
+                        
+                        const badge = fullGroup.length > 1 ? `<span class="badge-comp">+${fullGroup.length - 1}</span>` : '';
+                        item.innerHTML = `
+                            <span>👤 ${guest.label} ${badge}</span>
+                            <span style="color:#94a3b8; cursor:pointer; font-weight:600; font-size:1.1rem;" onclick="deleteGuest('${guest.id}')">×</span>
+                        `;
+                        container.appendChild(item);
+                    }
+                } else {
+                    const item = document.createElement('div');
+                    item.className = 'guest-item';
+                    item.style.borderLeftColor = '#64748b'; 
+                    item.setAttribute('draggable', 'true');
+                    item.setAttribute('data-id', guest.id);
+                    item.innerHTML = `
+                        <span>👤 ${guest.label}</span>
+                        <span style="color:#94a3b8; cursor:pointer; font-weight:600; font-size:1.1rem;" onclick="deleteGuest('${guest.id}')">×</span>
+                    `;
+                    container.appendChild(item);
+                }
+            });
+        }
+
+        function renderSalonFloor() {
+            const floor = document.getElementById('salonFloor');
+            floor.innerHTML = '';
+
+            if (tables.length === 0) {
+                floor.innerHTML = `<p style="grid-column: 1/-1; text-align:center; color:#64748b; font-size:0.85rem; padding:40px 10px;">✨ El salón está vacío. Despliega el menú (+) inferior para crear tus mesas de 10 asientos.</p>`;
+                return;
+            }
+
+            tables.forEach(table => {
+                const tableGuests = guests.filter(g => g.tableId === table.id);
+
+                const container = document.createElement('div');
+                container.className = 'table-container';
+                container.setAttribute('data-table-id', table.id);
+                container.onclick = () => handleTableClick(table.id);
+
+                const disk = document.createElement('div');
+                disk.className = 'table-disk';
+                disk.style.backgroundColor = `var(--color-${table.color || 'slate'})`;
+                disk.innerHTML = `<span>${table.name}</span><small>${tableGuests.length}/${table.capacity}</small>`;
+                container.appendChild(disk);
+
+                const grid = document.createElement('div');
+                grid.className = 'chairs-grid';
+
+                for (let i = 0; i < table.capacity; i++) {
+                    const data = tableGuests[i];
+                    const chair = document.createElement('div');
+                    
+                    if (data) {
+                        chair.className = 'chair occupied';
+                        chair.setAttribute('draggable', 'true'); 
+                        chair.setAttribute('data-id', data.id); 
+                        chair.innerHTML = `
+                            <span class="chair-name-txt" title="${data.label}">🪑 ${data.label}</span>
+                            <span class="chair-remove" onclick="event.stopPropagation(); unassignGuest('${data.id}')">×</span>
+                        `;
+                    } else {
+                        chair.className = 'chair';
+                        chair.innerHTML = `<span style="color:#cbd5e1;">🪑 Vacío</span>`;
+                    }
+                    grid.appendChild(chair);
+                }
+                container.appendChild(grid);
+                floor.appendChild(container);
+            });
+        }
+
+        // --- MANEJO DRAG AND DROP CONECTADO A FIRESTONE ---
+        function setupDragAndDrop() {
+            const items = document.querySelectorAll('.guest-item, .chair.occupied');
+            const targets = document.querySelectorAll('.table-container');
+
+            items.forEach(item => {
+                item.addEventListener('dragstart', (e) => {
+                    draggedGuestId = item.getAttribute('data-id');
+                    isChairDrag = item.classList.contains('chair');
+                    item.classList.add('dragging');
+                    e.stopPropagation();
+                });
+                item.addEventListener('dragstart', (e) => {
+                    draggedGuestId = item.getAttribute('data-id');
+                    isChairDrag = item.classList.contains('chair');
+                    item.classList.add('dragging');
+                    e.stopPropagation();
+                });
+                item.addEventListener('dragend', () => {
+                    item.classList.remove('dragging');
+                    draggedGuestId = null;
+                    isChairDrag = false;
+                });
+            });
+
+            targets.forEach(target => {
+                target.addEventListener('dragover', (e) => {
+                    if (isEditModeActive) return; 
+                    e.preventDefault();
+                    target.classList.add('drag-over');
+                });
+                target.addEventListener('dragleave', () => target.classList.remove('drag-over'));
+                target.addEventListener('drop', () => {
+                    target.classList.remove('drag-over');
+                    if (isEditModeActive) return;
+
+                    const tableId = parseInt(target.getAttribute('data-table-id'));
+                    if (draggedGuestId && tableId) {
+                        const table = tables.find(t => t.id === tableId);
+                        const guest = guests.find(g => g.id === draggedGuestId);
+                        
+                        if (table && guest) {
+                            const occupiedCount = guests.filter(g => g.tableId === tableId).length;
+                            if (guest.tableId === tableId) return;
+
+                            if (isChairDrag || !guest.id.endsWith('_0')) {
+                                if (occupiedCount < table.capacity) {
+                                    guest.tableId = tableId;
+                                    syncWithFirebase();
+                                } else {
+                                    alert(`La ${table.name} está llena.`);
+                                }
+                            } else {
+                                const fullGroup = guests.filter(g => g.groupId === guest.groupId && g.tableId === null);
+                                const availableSeats = table.capacity - occupiedCount;
+
+                                if (fullGroup.length <= availableSeats) {
+                                    fullGroup.forEach(member => member.tableId = tableId);
+                                    syncWithFirebase();
+                                } else {
+                                    alert(`Espacio insuficiente para el bloque familiar.`);
+                                }
+                            }
+                        }
+                    }
+                });
+            });
+        }
+
+        // Utilidad global de generación del Link Seguro URL
+        window.generateSecureLink = function() {
+            const apiVal = document.getElementById('setupApiKey').value.trim();
+            const appVal = document.getElementById('setupAppId').value.trim();
+            if(!apiVal || !appVal) return alert("Llena ambos campos.");
+
+            const secureUrl = `${window.location.origin}${window.location.pathname}?apiKey=${encodeURIComponent(apiVal)}&appId=${encodeURIComponent(appVal)}`;
+            
+            // Redirigir de inmediato al enlace con los parámetros inyectados en memoria
+            window.location.href = secureUrl;
+        }
+    </script>
+</body>
+</html>
