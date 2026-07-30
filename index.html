@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Event Planner Studio - Sticky Panel Edition</title>
+    <title>Event Planner Studio - Clean Mobile UI</title>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -41,9 +41,34 @@
             overflow-x: hidden;
         }
 
-        header { text-align: center; margin-bottom: 20px; width: 100%; }
+        header { text-align: center; margin-bottom: 15px; width: 100%; }
         header h1 { font-size: 1.8rem; color: #334155; font-weight: 600; }
         header p { color: #64748b; font-weight: 300; font-size: 0.85rem; }
+
+        .summary-bar {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            width: 100%;
+            max-width: 1450px;
+            margin-bottom: 20px;
+        }
+        @media (min-width: 768px) {
+            .summary-bar { grid-template-columns: repeat(5, 1fr); }
+        }
+
+        .stat-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            padding: 12px;
+            border-radius: 14px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+        }
+        .stat-card .stat-value { font-size: 1.3rem; font-weight: 600; color: #1e293b; }
+        .stat-card .stat-label { font-size: 0.72rem; color: #64748b; font-weight: 500; }
+        .stat-card.confirmed .stat-value { color: #10b981; }
+        .stat-card.free .stat-value { color: #3b82f6; }
 
         .container { 
             display: grid; 
@@ -51,14 +76,12 @@
             gap: 20px; 
             width: 100%; 
             max-width: 1450px; 
-            align-items: start; /* Necesario para que la sticky funcionen adecuadamente */
+            align-items: start; 
         }
 
         @media (min-width: 992px) { 
             .container { grid-template-columns: 350px 1fr; } 
             header h1 { font-size: 2.2rem; }
-            
-            /* HACE FIJA LA BARRA LATERAL EN PANTALLAS GRANDES Y LAPTOPS */
             .sticky-panel {
                 position: sticky;
                 top: 20px;
@@ -89,7 +112,6 @@
         button.secondary { background: #e2e8f0; color: #334155; }
         button.danger { background: #ef4444; }
 
-        /* Ajuste de scroll interno para la lista de invitados fija */
         .guest-list-container { 
             max-height: 50vh; 
             overflow-y: auto; 
@@ -97,9 +119,7 @@
             -webkit-overflow-scrolling: touch; 
         }
         @media (min-width: 992px) {
-            .guest-list-container {
-                max-height: calc(100vh - 230px); /* Ajusta dinámicamente la lista al alto del navegador */
-            }
+            .guest-list-container { max-height: calc(100vh - 230px); }
         }
         
         .guest-item { 
@@ -112,18 +132,73 @@
         .badge-comp { background: #e2e8f0; color: #334155; padding: 2px 8px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; margin-left: 6px; }
 
         .salon-floor { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
-        .table-container { background: rgba(255, 255, 255, 0.6); border: 1px solid rgba(0,0,0,0.05); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.02); }
-        .edit-mode-active .table-container { cursor: pointer; border-color: var(--primary); }
+        
+        .table-container { 
+            background: rgba(255, 255, 255, 0.6); 
+            border: 1px solid rgba(0,0,0,0.05); 
+            border-radius: 20px; 
+            padding: 20px; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.02); 
+            cursor: pointer;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+        .table-container:hover {
+            transform: translateY(-2px);
+            border-color: #cbd5e1;
+        }
+        .table-container.drag-over {
+            border-color: var(--primary);
+            background: rgba(71, 85, 105, 0.1);
+            transform: scale(1.02);
+        }
+        .edit-mode-active .table-container { border-color: var(--primary); }
 
         .table-disk { width: 95px; height: 95px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 600; box-shadow: 0 4px 8px rgba(0,0,0,0.05); margin-bottom: 15px; border: 3px solid #fff; color: #334155; }
         .table-disk span { font-size: 0.85rem; text-align: center; max-width: 85px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .table-disk small { font-size: 0.7rem; color: #475569; }
 
         .chairs-grid { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
-        .chair { background: #ffffff; border: 1px solid #e2e8f0; padding: 6px 10px; border-radius: 8px; font-size: 0.75rem; display: flex; justify-content: space-between; align-items: center; min-height: 36px; color: #475569; }
-        .chair.occupied { background: #f8fafc; border-color: #cbd5e1; font-weight: 500; cursor: grab; color: var(--text); touch-action: none; }
-        .chair-name-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 85%; font-size: 0.72rem; }
-        .chair-remove { cursor: pointer; color: #94a3b8; font-weight: bold; font-size: 0.85rem; padding-left: 4px; }
+        
+        /* CORRECCIÓN DE NOMBRES EN CELULAR */
+        .chair { 
+            background: #ffffff; 
+            border: 1px solid #e2e8f0; 
+            padding: 6px 8px; 
+            border-radius: 8px; 
+            font-size: 0.72rem; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            min-height: 36px; 
+            color: #475569; 
+            overflow: hidden; /* Evita desbordamiento */
+        }
+        
+        .chair.occupied { 
+            background: #f8fafc; border-color: #cbd5e1; font-weight: 500; cursor: grab; color: var(--text); touch-action: none; 
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+        
+        .chair.confirmed {
+            background: #d1fae5 !important;
+            border-color: #10b981 !important;
+            color: #065f46 !important;
+        }
+
+        /* Truncado estricto con 3 puntos (...) */
+        .chair-name-txt { 
+            flex: 1;
+            overflow: hidden; 
+            text-overflow: ellipsis; 
+            white-space: nowrap; 
+            margin-right: 4px;
+            font-size: 0.72rem; 
+        }
+        
+        .chair-remove { cursor: pointer; color: #94a3b8; font-weight: bold; font-size: 0.85rem; flex-shrink: 0; }
         .chair-remove:hover { color: var(--accent); }
 
         /* FAB Menu */
@@ -143,9 +218,20 @@
         .fab-main { width: 56px; height: 56px; background: var(--primary); color: white; border-radius: 50%; box-shadow: 0 4px 14px rgba(71, 85, 105, 0.3); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; transition: transform 0.3s ease; }
         .fab-wrapper.open .fab-main { transform: rotate(135deg); background: #334155; }
 
+        /* Elemento Fantasma Flotante para Arrastre Táctil */
+        .touch-drag-ghost {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.9;
+            transform: translate(-50%, -50%) scale(1.05);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            transition: none;
+        }
+
         /* Modales */
         .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.3); display: none; justify-content: center; align-items: center; z-index: 4000; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); padding: 15px; }
-        .modal-card { background: white; padding: 25px; border-radius: 16px; width: 100%; max-width: 420px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); }
+        .modal-card { background: white; padding: 25px; border-radius: 16px; width: 100%; max-width: 440px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); max-height: 85vh; overflow-y: auto; }
         .modal-card h3 { font-size: 1.2rem; font-weight: 600; margin-bottom: 5px; }
         .modal-card label { font-size: 0.8rem; font-weight: 500; display: block; margin-top: 12px; margin-bottom: 4px; }
         .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
@@ -157,18 +243,27 @@
         .edit-guests-list { margin-top: 10px; max-height: 150px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; background: #f8fafc; }
         .edit-guest-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
         .setup-screen { display: flex; flex-direction: column; gap: 12px; max-width: 500px; width: 100%; margin-top: 40px; }
+
+        /* LISTA DETALLADA DENTRO DEL MODAL DE DETALLES DE MESA */
+        .modal-detail-list { display: flex; flex-direction: column; gap: 8px; margin-top: 15px; }
+        .modal-detail-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0;
+            font-size: 0.85rem; font-weight: 500;
+        }
+        .modal-detail-item.confirmed { background: #d1fae5; border-color: #10b981; color: #065f46; }
     </style>
 </head>
 <body>
 
     <header>
         <h1>Event Planner Studio</h1>
-        <p>Distribución de asientos inteligente con panel lateral fijo y sincronizado</p>
+        <p>Control de confirmación y vista detallada de mesas</p>
     </header>
 
     <div id="setupInterface" class="glass-panel setup-screen" style="display: none;">
         <h3>🔑 Inicialización Segura</h3>
-        <p style="font-size: 0.8rem; color: #64748b;">Introduce las credenciales de tu consola de Firebase una sola vez para generar tu acceso exclusivo.</p>
+        <p style="font-size: 0.8rem; color: #64748b;">Introduce las credenciales de tu consola de Firebase una sola vez.</p>
         <div>
             <label style="font-size: 0.75rem; font-weight:600;">API Key:</label>
             <input type="text" id="setupApiKey" value="AIzaSyB1lFZ5cKH5U6pg-sgg6Scs10gww_NIUns">
@@ -181,12 +276,35 @@
     </div>
 
     <div id="appInterface" style="display: none; width: 100%; max-width: 1450px;">
+        
+        <div class="summary-bar">
+            <div class="stat-card">
+                <div class="stat-value" id="statTotalGuests">0</div>
+                <div class="stat-label">Total Registrados</div>
+            </div>
+            <div class="stat-card confirmed">
+                <div class="stat-value" id="statConfirmedGuests">0</div>
+                <div class="stat-label">Confirmados (Verde)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="statSeatedPending">0</div>
+                <div class="stat-label">En Mesa (Sin marcas)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="statUnassignedGuests">0</div>
+                <div class="stat-label">Por Asignar</div>
+            </div>
+            <div class="stat-card free">
+                <div class="stat-value" id="statFreeSeats">0</div>
+                <div class="stat-label">Sillas Libres</div>
+            </div>
+        </div>
+
         <div class="status-bar" id="statusBar">
             🔧 Modo Edición Activo: Presiona sobre cualquier mesa para editarla o eliminarla.
         </div>
 
         <div class="container" id="mainWorkspace">
-            <!-- Panel Izquierdo FIJO (Sticky Panel) -->
             <div class="glass-panel sticky-panel">
                 <h3 style="font-size: 1.05rem; margin-bottom: 12px; color: #334155;">👥 Panel de Invitados</h3>
                 <div style="margin-bottom: 15px;">
@@ -196,7 +314,6 @@
                 <div class="guest-list-container" id="pendingList"></div>
             </div>
 
-            <!-- Panel Derecho (Croquis con Scroll Largo) -->
             <div class="glass-panel">
                 <h3 style="font-size: 1.05rem; margin-bottom: 20px; color: #334155;">🍽️ Croquis General del Evento</h3>
                 <div class="salon-floor" id="salonFloor"></div>
@@ -283,6 +400,20 @@
         </div>
     </div>
 
+    <!-- NUEVO MODAL: VER DETALLE DE NOMBRES COMPLETOS DE LA MESA -->
+    <div class="modal-overlay" id="viewTableDetailModal">
+        <div class="modal-card">
+            <h3 id="viewTableDetailTitle">Mesa 1</h3>
+            <p style="font-size: 0.75rem; color: #64748b;">Nombres completos de los invitados sentados. Presiona uno para alternar su confirmación (verde).</p>
+            
+            <div class="modal-detail-list" id="viewTableDetailList"></div>
+            
+            <div class="modal-footer">
+                <button class="secondary" onclick="closeViewDetailModal()">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
     <script type="importmap">
       {
         "imports": {
@@ -315,6 +446,7 @@
         let isChairDrag = false; 
         let isEditModeActive = false;
         let activeEditTableId = null;
+        let activeDetailTableId = null;
         let selectedCreateColor = "slate";
         let selectedEditColor = "slate";
 
@@ -383,9 +515,9 @@
             if (comps > 10) comps = 10;
 
             const groupId = Date.now();
-            guests.push({ id: groupId + '_0', groupId: groupId, label: name, tableId: null });
+            guests.push({ id: groupId + '_0', groupId: groupId, label: name, tableId: null, confirmed: false });
             for (let i = 1; i <= comps; i++) {
-                guests.push({ id: groupId + '_' + i, groupId: groupId, label: `${name} (+${i})`, tableId: null });
+                guests.push({ id: groupId + '_' + i, groupId: groupId, label: `${name} (+${i})`, tableId: null, confirmed: false });
             }
             closeAddGuestModal();
             syncWithFirebase();
@@ -425,35 +557,78 @@
             syncWithFirebase();
         }
 
+        // CONTROL DE CLIC EN LA MESA: ABRE EDICIÓN O DETALLES SEGÚN EL MODO
         window.handleTableClick = function(tableId) {
-            if (!isEditModeActive) return;
-            activeEditTableId = tableId;
+            if (isEditModeActive) {
+                // Modo Edición: Abre la configuración de la mesa
+                activeEditTableId = tableId;
+                const table = tables.find(t => t.id === tableId);
+                if (!table) return;
+
+                document.getElementById('editTableName').value = table.name;
+                document.getElementById('editTableCapacity').value = table.capacity;
+                selectedEditColor = table.color || 'slate';
+                setupColorDots('editColorSelector', (color) => selectedEditColor = color, selectedEditColor);
+
+                const editGuestsContainer = document.getElementById('editTableGuestsContainer');
+                editGuestsContainer.innerHTML = '';
+                const tableGuests = guests.filter(g => g.tableId === tableId);
+
+                if(tableGuests.length === 0) {
+                    editGuestsContainer.innerHTML = '<p style="font-size:0.75rem; color:#888; text-align:center;">Mesa vacía.</p>';
+                } else {
+                    tableGuests.forEach(g => {
+                        const row = document.createElement('div');
+                        row.className = 'edit-guest-row';
+                        row.innerHTML = `
+                            <span style="font-size:0.8rem;">🪑</span>
+                            <input type="text" class="edit-guest-name-input" data-guest-id="${g.id}" value="${g.label}">
+                        `;
+                        editGuestsContainer.appendChild(row);
+                    });
+                }
+                document.getElementById('editTableModal').style.display = 'flex';
+            } else {
+                // Modo Normal: Abre el modal visual con los nombres completos sin recortar
+                openViewDetailModal(tableId);
+            }
+        }
+
+        // VER DETALLE DE NOMBRES COMPLETOS DE MESA
+        function openViewDetailModal(tableId) {
+            activeDetailTableId = tableId;
             const table = tables.find(t => t.id === tableId);
             if (!table) return;
 
-            document.getElementById('editTableName').value = table.name;
-            document.getElementById('editTableCapacity').value = table.capacity;
-            selectedEditColor = table.color || 'slate';
-            setupColorDots('editColorSelector', (color) => selectedEditColor = color, selectedEditColor);
+            document.getElementById('viewTableDetailTitle').innerText = `${table.name} (${guests.filter(g => g.tableId === tableId).length}/${table.capacity})`;
+            const detailList = document.getElementById('viewTableDetailList');
+            detailList.innerHTML = '';
 
-            const editGuestsContainer = document.getElementById('editTableGuestsContainer');
-            editGuestsContainer.innerHTML = '';
             const tableGuests = guests.filter(g => g.tableId === tableId);
-
-            if(tableGuests.length === 0) {
-                editGuestsContainer.innerHTML = '<p style="font-size:0.75rem; color:#888; text-align:center;">Mesa vacía.</p>';
+            if (tableGuests.length === 0) {
+                detailList.innerHTML = '<p style="font-size:0.8rem; color:#888; text-align:center; padding:15px;">No hay ningún invitado sentado en esta mesa.</p>';
             } else {
-                tableGuests.forEach(g => {
-                    const row = document.createElement('div');
-                    row.className = 'edit-guest-row';
-                    row.innerHTML = `
-                        <span style="font-size:0.8rem;">🪑</span>
-                        <input type="text" class="edit-guest-name-input" data-guest-id="${g.id}" value="${g.label}">
+                tableGuests.forEach((g, idx) => {
+                    const item = document.createElement('div');
+                    item.className = `modal-detail-item ${g.confirmed ? 'confirmed' : ''}`;
+                    item.onclick = () => {
+                        toggleConfirmGuest(g.id);
+                        openViewDetailModal(tableId); // Refrescar modal
+                    };
+                    item.innerHTML = `
+                        <span>🪑 Asiento ${idx + 1}: ${g.label}</span>
+                        <span>${g.confirmed ? '✅ Confirmado' : '⏳ Pendiente'}</span>
                     `;
-                    editGuestsContainer.appendChild(row);
+                    detailList.appendChild(item);
                 });
             }
-            document.getElementById('editTableModal').style.display = 'flex';
+
+            document.getElementById('viewTableDetailModal').style.display = 'flex';
+        }
+
+        window.closeViewDetailModal = function() {
+            document.getElementById('viewTableDetailModal').style.display = 'none';
+            activeDetailTableId = null;
         }
 
         window.closeEditModal = function() { document.getElementById('editTableModal').style.display = 'none'; activeEditTableId = null; }
@@ -496,8 +671,20 @@
 
         window.unassignGuest = function(id) {
             const guest = guests.find(g => g.id === id);
-            if (guest) guest.tableId = null;
+            if (guest) {
+                guest.tableId = null;
+                guest.confirmed = false; 
+            }
             syncWithFirebase();
+        }
+
+        window.toggleConfirmGuest = function(id) {
+            if (isEditModeActive) return; 
+            const guest = guests.find(g => g.id === id);
+            if (guest) {
+                guest.confirmed = !guest.confirmed; 
+                syncWithFirebase();
+            }
         }
 
         function setupColorDots(containerId, callback, activeColor = "slate") {
@@ -515,7 +702,34 @@
             });
         }
 
-        function renderAll() { renderPendingList(); renderSalonFloor(); setupDragAndDrop(); }
+        function updateSummaryStats() {
+            const total = guests.length;
+            const confirmed = guests.filter(g => g.confirmed).length;
+            const unassigned = guests.filter(g => g.tableId === null).length;
+            const seatedPending = guests.filter(g => g.tableId !== null && !g.confirmed).length;
+
+            const totalCapacity = tables.reduce((sum, t) => sum + t.capacity, 0);
+            const totalSeated = guests.filter(g => g.tableId !== null).length;
+            const freeSeats = totalCapacity - totalSeated;
+
+            document.getElementById('statTotalGuests').innerText = total;
+            document.getElementById('statConfirmedGuests').innerText = confirmed;
+            document.getElementById('statSeatedPending').innerText = seatedPending;
+            document.getElementById('statUnassignedGuests').innerText = unassigned;
+            document.getElementById('statFreeSeats').innerText = Math.max(0, freeSeats);
+        }
+
+        function renderAll() { 
+            updateSummaryStats();
+            renderPendingList(); 
+            renderSalonFloor(); 
+            setupDragAndDrop(); 
+            
+            // Si el modal de detalle de mesa está abierto, lo actualiza en tiempo real
+            if (activeDetailTableId) {
+                openViewDetailModal(activeDetailTableId);
+            }
+        }
 
         function renderPendingList() {
             const container = document.getElementById('pendingList');
@@ -595,9 +809,15 @@
                     const chair = document.createElement('div');
                     
                     if (data) {
-                        chair.className = 'chair occupied';
+                        chair.className = `chair occupied ${data.confirmed ? 'confirmed' : ''}`;
                         chair.setAttribute('draggable', 'true'); 
                         chair.setAttribute('data-id', data.id); 
+                        
+                        chair.onclick = (e) => {
+                            e.stopPropagation();
+                            toggleConfirmGuest(data.id);
+                        };
+
                         chair.innerHTML = `
                             <span class="chair-name-txt" title="${data.label}">🪑 ${data.label}</span>
                             <span class="chair-remove" onclick="event.stopPropagation(); unassignGuest('${data.id}')">×</span>
@@ -613,9 +833,14 @@
             });
         }
 
+        // --- SISTEMA DUAL: DRAG&DROP ESCRITORIO + TOUCH MOVIL ---
         function setupDragAndDrop() {
             const items = document.querySelectorAll('.guest-item, .chair.occupied');
             const targets = document.querySelectorAll('.table-container');
+
+            let ghostEl = null;
+            let currentTouchTarget = null;
+            let autoScrollInterval = null;
 
             items.forEach(item => {
                 item.addEventListener('dragstart', (e) => {
@@ -628,11 +853,8 @@
                 item.addEventListener('drag', (e) => {
                     if (e.clientY > 0) {
                         const threshold = 100;
-                        if (e.clientY > window.innerHeight - threshold) {
-                            window.scrollBy(0, 15); 
-                        } else if (e.clientY < threshold) {
-                            window.scrollBy(0, -15); 
-                        }
+                        if (e.clientY > window.innerHeight - threshold) window.scrollBy(0, 15);
+                        else if (e.clientY < threshold) window.scrollBy(0, -15);
                     }
                 });
 
@@ -641,7 +863,104 @@
                     draggedGuestId = null;
                     isChairDrag = false;
                 });
+
+                item.addEventListener('touchstart', (e) => {
+                    if (isEditModeActive) return;
+                    const touch = e.touches[0];
+                    draggedGuestId = item.getAttribute('data-id');
+                    isChairDrag = item.classList.contains('chair');
+
+                    ghostEl = item.cloneNode(true);
+                    ghostEl.classList.add('touch-drag-ghost');
+                    ghostEl.style.width = item.offsetWidth + 'px';
+                    ghostEl.style.left = touch.clientX + 'px';
+                    ghostEl.style.top = touch.clientY + 'px';
+                    document.body.appendChild(ghostEl);
+
+                    item.classList.add('dragging');
+                }, { passive: true });
+
+                item.addEventListener('touchmove', (e) => {
+                    if (!ghostEl) return;
+                    const touch = e.touches[0];
+
+                    ghostEl.style.left = touch.clientX + 'px';
+                    ghostEl.style.top = touch.clientY + 'px';
+
+                    const threshold = 120;
+                    if (touch.clientY > window.innerHeight - threshold) {
+                        if (!autoScrollInterval) autoScrollInterval = setInterval(() => window.scrollBy(0, 12), 20);
+                    } else if (touch.clientY < threshold) {
+                        if (!autoScrollInterval) autoScrollInterval = setInterval(() => window.scrollBy(0, -12), 20);
+                    } else {
+                        clearInterval(autoScrollInterval);
+                        autoScrollInterval = null;
+                    }
+
+                    ghostEl.style.display = 'none';
+                    const elemBelow = document.elementFromPoint(touch.clientX, touch.clientY);
+                    ghostEl.style.display = 'flex';
+
+                    targets.forEach(t => t.classList.remove('drag-over'));
+                    const tableBelow = elemBelow ? elemBelow.closest('.table-container') : null;
+                    if (tableBelow) {
+                        tableBelow.classList.add('drag-over');
+                        currentTouchTarget = tableBelow;
+                    } else {
+                        currentTouchTarget = null;
+                    }
+                }, { passive: true });
+
+                item.addEventListener('touchend', () => {
+                    clearInterval(autoScrollInterval);
+                    autoScrollInterval = null;
+
+                    if (ghostEl) {
+                        ghostEl.remove();
+                        ghostEl = null;
+                    }
+                    item.classList.remove('dragging');
+
+                    if (currentTouchTarget && draggedGuestId) {
+                        const tableId = parseInt(currentTouchTarget.getAttribute('data-table-id'));
+                        currentTouchTarget.classList.remove('drag-over');
+                        executeAssignment(tableId);
+                    }
+
+                    draggedGuestId = null;
+                    isChairDrag = false;
+                    currentTouchTarget = null;
+                });
             });
+
+            function executeAssignment(tableId) {
+                const table = tables.find(t => t.id === tableId);
+                const guest = guests.find(g => g.id === draggedGuestId);
+
+                if (table && guest) {
+                    const occupiedCount = guests.filter(g => g.tableId === tableId).length;
+                    if (guest.tableId === tableId) return;
+
+                    if (isChairDrag || !guest.id.endsWith('_0')) {
+                        if (occupiedCount < table.capacity) {
+                            guest.tableId = tableId;
+                            syncWithFirebase();
+                        } else {
+                            alert(`La ${table.name} está llena.`);
+                        }
+                    } else {
+                        const fullGroup = guests.filter(g => g.groupId === guest.groupId && g.tableId === null);
+                        const availableSeats = table.capacity - occupiedCount;
+
+                        if (fullGroup.length <= availableSeats) {
+                            fullGroup.forEach(member => member.tableId = tableId);
+                            syncWithFirebase();
+                        } else {
+                            alert(`Espacio insuficiente para el bloque familiar.`);
+                        }
+                    }
+                }
+            }
 
             targets.forEach(target => {
                 target.addEventListener('dragover', (e) => {
@@ -653,36 +972,8 @@
                 target.addEventListener('drop', () => {
                     target.classList.remove('drag-over');
                     if (isEditModeActive) return;
-
                     const tableId = parseInt(target.getAttribute('data-table-id'));
-                    if (draggedGuestId && tableId) {
-                        const table = tables.find(t => t.id === tableId);
-                        const guest = guests.find(g => g.id === draggedGuestId);
-                        
-                        if (table && guest) {
-                            const occupiedCount = guests.filter(g => g.tableId === tableId).length;
-                            if (guest.tableId === tableId) return;
-
-                            if (isChairDrag || !guest.id.endsWith('_0')) {
-                                if (occupiedCount < table.capacity) {
-                                    guest.tableId = tableId;
-                                    syncWithFirebase();
-                                } else {
-                                    alert(`La ${table.name} está llena.`);
-                                }
-                            } else {
-                                const fullGroup = guests.filter(g => g.groupId === guest.groupId && g.tableId === null);
-                                const availableSeats = table.capacity - occupiedCount;
-
-                                if (fullGroup.length <= availableSeats) {
-                                    fullGroup.forEach(member => member.tableId = tableId);
-                                    syncWithFirebase();
-                                } else {
-                                    alert(`Espacio insuficiente para el bloque familiar.`);
-                                }
-                            }
-                        }
-                    }
+                    if (draggedGuestId && tableId) executeAssignment(tableId);
                 });
             });
         }
