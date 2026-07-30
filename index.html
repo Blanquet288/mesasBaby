@@ -2,21 +2,19 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Event Planner Studio - Firebase Edition</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Event Planner Studio - Sticky Panel Edition</title>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg-gradient: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%);
-            --glass-bg: rgba(255, 255, 255, 0.88);
-            --glass-border: rgba(255, 255, 255, 0.6);
+            --glass-bg: rgba(255, 255, 255, 0.92);
+            --glass-border: rgba(255, 255, 255, 0.7);
             --primary: #475569;
-            --primary-light: #f1f5f9;
             --accent: #ef4444;
             --text: #1e293b;
             --table-active: #10b981;
             
-            /* Colores de Mesas Cohesivos */
             --color-slate: #94a3b8;
             --color-indigo: #818cf8;
             --color-sage: #a7f3d0;
@@ -27,98 +25,150 @@
             --color-taupe: #e2e8f0;
         }
 
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
-        body { background: var(--bg-gradient); min-height: 100vh; color: var(--text); padding: 15px; display: flex; flex-direction: column; align-items: center; padding-bottom: 90px; }
-        header { text-align: center; margin-bottom: 25px; width: 100%; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        html { height: -webkit-fill-available; }
+        body { 
+            background: var(--bg-gradient); 
+            min-height: 100vh; 
+            min-height: -webkit-fill-available;
+            color: var(--text); 
+            padding: 15px; 
+            padding-bottom: calc(100px + env(safe-area-inset-bottom));
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            overflow-x: hidden;
+        }
+
+        header { text-align: center; margin-bottom: 20px; width: 100%; }
         header h1 { font-size: 1.8rem; color: #334155; font-weight: 600; }
         header p { color: #64748b; font-weight: 300; font-size: 0.85rem; }
 
-        .container { display: grid; grid-template-columns: 1fr; gap: 20px; width: 100%; max-width: 1450px; }
-        @media (min-width: 992px) { .container { grid-template-columns: 350px 1fr; } header h1 { font-size: 2.2rem; } header p { font-size: 0.95rem; } }
+        .container { 
+            display: grid; 
+            grid-template-columns: 1fr; 
+            gap: 20px; 
+            width: 100%; 
+            max-width: 1450px; 
+            align-items: start; /* Necesario para que la sticky funcionen adecuadamente */
+        }
 
-        .glass-panel { background: var(--glass-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--glass-border); border-radius: 20px; padding: 20px; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05); }
-        .status-bar { width: 100%; max-width: 1400px; margin-bottom: 15px; padding: 10px 16px; border-radius: 12px; text-align: center; font-size: 0.85rem; font-weight: 500; display: none; background: #fef08a; color: #713f12; border: 1px solid #fef08a; animation: fadeIn 0.3s ease; }
+        @media (min-width: 992px) { 
+            .container { grid-template-columns: 350px 1fr; } 
+            header h1 { font-size: 2.2rem; }
+            
+            /* HACE FIJA LA BARRA LATERAL EN PANTALLAS GRANDES Y LAPTOPS */
+            .sticky-panel {
+                position: sticky;
+                top: 20px;
+                max-height: calc(100vh - 40px);
+                display: flex;
+                flex-direction: column;
+                z-index: 10;
+            }
+        }
+
+        .glass-panel { 
+            background: var(--glass-bg); 
+            -webkit-backdrop-filter: blur(20px);
+            backdrop-filter: blur(20px); 
+            border: 1px solid var(--glass-border); 
+            border-radius: 20px; 
+            padding: 20px; 
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05); 
+        }
+
+        .status-bar { width: 100%; max-width: 1400px; margin-bottom: 15px; padding: 10px 16px; border-radius: 12px; text-align: center; font-size: 0.85rem; font-weight: 500; display: none; background: #fef08a; color: #713f12; border: 1px solid #fef08a; }
         .edit-mode-active .status-bar { display: block; }
 
-        input { width: 100%; padding: 11px 14px; border: 1px solid #cbd5e1; border-radius: 10px; outline: none; font-size: 0.9rem; background: #ffffff; color: var(--text); transition: all 0.2s; }
-        input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(71, 85, 105, 0.15); }
+        input { width: 100%; padding: 11px 14px; border: 1px solid #cbd5e1; border-radius: 10px; outline: none; font-size: 16px; background: #ffffff; color: var(--text); }
+        input:focus { border-color: var(--primary); }
 
-        button { padding: 10px 18px; border: none; background: var(--primary); color: white; border-radius: 10px; cursor: pointer; font-weight: 500; transition: all 0.2s ease; }
-        button:hover { background: #334155; }
+        button { padding: 10px 18px; border: none; background: var(--primary); color: white; border-radius: 10px; cursor: pointer; font-weight: 500; font-size: 0.9rem; }
         button.secondary { background: #e2e8f0; color: #334155; }
-        button.secondary:hover { background: #cbd5e1; }
         button.danger { background: #ef4444; }
-        button.danger:hover { background: #dc2626; }
 
-        .guest-list-container { max-height: 480px; overflow-y: auto; padding-right: 4px; }
-        .guest-item { display: flex; justify-content: space-between; align-items: center; background: white; padding: 12px 14px; border-radius: 10px; margin-bottom: 8px; cursor: grab; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border-left: 4px solid var(--primary); }
-        .guest-item:active { cursor: grabbing; }
+        /* Ajuste de scroll interno para la lista de invitados fija */
+        .guest-list-container { 
+            max-height: 50vh; 
+            overflow-y: auto; 
+            padding-right: 4px; 
+            -webkit-overflow-scrolling: touch; 
+        }
+        @media (min-width: 992px) {
+            .guest-list-container {
+                max-height: calc(100vh - 230px); /* Ajusta dinámicamente la lista al alto del navegador */
+            }
+        }
+        
+        .guest-item { 
+            display: flex; justify-content: space-between; align-items: center; 
+            background: white; padding: 12px 14px; border-radius: 10px; margin-bottom: 8px; 
+            cursor: grab; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border-left: 4px solid var(--primary);
+            touch-action: none; 
+        }
         .guest-item.dragging { opacity: 0.3; }
         .badge-comp { background: #e2e8f0; color: #334155; padding: 2px 8px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; margin-left: 6px; }
 
         .salon-floor { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
-        .table-container { background: rgba(255, 255, 255, 0.6); border: 1px solid rgba(0,0,0,0.05); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.02); transition: all 0.3s ease; }
-        .edit-mode-active .table-container { cursor: pointer; box-shadow: 0 8px 22px rgba(0,0,0,0.08); animation: floatTable 2.5s ease-in-out infinite alternate; }
-        .edit-mode-active .table-container:hover { transform: scale(1.02); border-color: var(--primary); }
+        .table-container { background: rgba(255, 255, 255, 0.6); border: 1px solid rgba(0,0,0,0.05); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.02); }
+        .edit-mode-active .table-container { cursor: pointer; border-color: var(--primary); }
 
-        .table-disk { width: 95px; height: 95px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 600; box-shadow: 0 4px 8px rgba(0,0,0,0.05); margin-bottom: 15px; border: 3px solid #fff; transition: background-color 0.3s; color: #334155; }
+        .table-disk { width: 95px; height: 95px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 600; box-shadow: 0 4px 8px rgba(0,0,0,0.05); margin-bottom: 15px; border: 3px solid #fff; color: #334155; }
         .table-disk span { font-size: 0.85rem; text-align: center; max-width: 85px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .table-disk small { font-size: 0.7rem; color: #475569; }
 
-        .edit-mode-active .chairs-grid { opacity: 0.4; pointer-events: none; }
         .chairs-grid { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
         .chair { background: #ffffff; border: 1px solid #e2e8f0; padding: 6px 10px; border-radius: 8px; font-size: 0.75rem; display: flex; justify-content: space-between; align-items: center; min-height: 36px; color: #475569; }
-        .chair.occupied { background: #f8fafc; border-color: #cbd5e1; font-weight: 500; cursor: grab; color: var(--text); }
-        .chair.occupied:active { cursor: grabbing; }
+        .chair.occupied { background: #f8fafc; border-color: #cbd5e1; font-weight: 500; cursor: grab; color: var(--text); touch-action: none; }
         .chair-name-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 85%; font-size: 0.72rem; }
         .chair-remove { cursor: pointer; color: #94a3b8; font-weight: bold; font-size: 0.85rem; padding-left: 4px; }
         .chair-remove:hover { color: var(--accent); }
 
         /* FAB Menu */
-        .fab-wrapper { position: fixed; bottom: 25px; right: 25px; z-index: 3000; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+        .fab-wrapper { 
+            position: fixed; 
+            bottom: calc(25px + env(safe-area-inset-bottom)); 
+            right: 25px; 
+            z-index: 3000; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            gap: 12px; 
+        }
         .fab-menu { display: flex; flex-direction: column; gap: 10px; align-items: center; opacity: 0; pointer-events: none; transform: translateY(15px); transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.1); }
         .fab-wrapper.open .fab-menu { opacity: 1; pointer-events: auto; transform: translateY(0); }
-        .fab-child { width: 46px; height: 46px; background: #ffffff; border-radius: 50%; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border: 1px solid #e2e8f0; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; position: relative; transition: all 0.2s; color: #475569; }
-        .fab-child:hover { transform: scale(1.05); background: #f8fafc; }
-        .fab-child::after { content: attr(data-label); position: absolute; right: 55px; background: #1e293b; color: white; font-size: 0.75rem; padding: 4px 8px; border-radius: 6px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
-        .fab-child:hover::after { opacity: 1; }
-        .fab-main { width: 56px; height: 56px; background: var(--primary); color: white; border-radius: 50%; box-shadow: 0 4px 14px rgba(71, 85, 105, 0.3); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; transition: transform 0.3s ease, background-color 0.3s; }
+        .fab-child { width: 46px; height: 46px; background: #ffffff; border-radius: 50%; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border: 1px solid #e2e8f0; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; position: relative; color: #475569; }
+        .fab-main { width: 56px; height: 56px; background: var(--primary); color: white; border-radius: 50%; box-shadow: 0 4px 14px rgba(71, 85, 105, 0.3); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; transition: transform 0.3s ease; }
         .fab-wrapper.open .fab-main { transform: rotate(135deg); background: #334155; }
 
         /* Modales */
-        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.3); display: none; justify-content: center; align-items: center; z-index: 4000; backdrop-filter: blur(8px); padding: 15px; }
-        .modal-card { background: white; padding: 25px; border-radius: 16px; width: 100%; max-width: 420px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); animation: popUp 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.1); }
-        .modal-card h3 { font-size: 1.2rem; font-weight: 600; margin-bottom: 5px; color: #1e293b; }
-        .modal-card label { font-size: 0.8rem; font-weight: 500; display: block; margin-top: 12px; margin-bottom: 4px; color: #475569; }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.3); display: none; justify-content: center; align-items: center; z-index: 4000; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); padding: 15px; }
+        .modal-card { background: white; padding: 25px; border-radius: 16px; width: 100%; max-width: 420px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); }
+        .modal-card h3 { font-size: 1.2rem; font-weight: 600; margin-bottom: 5px; }
+        .modal-card label { font-size: 0.8rem; font-weight: 500; display: block; margin-top: 12px; margin-bottom: 4px; }
         .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
 
         .color-selector { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-        .color-dot { width: 28px; height: 28px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: all 0.2s; }
-        .color-dot.active { border-color: var(--primary); transform: scale(1.1); box-shadow: 0 2px 5px rgba(0,0,0,0.15); }
+        .color-dot { width: 28px; height: 28px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
+        .color-dot.active { border-color: var(--primary); transform: scale(1.1); }
 
         .edit-guests-list { margin-top: 10px; max-height: 150px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; background: #f8fafc; }
         .edit-guest-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
-        .edit-guest-name-input { padding: 6px 10px !important; font-size: 0.8rem !important; border-radius: 6px !important; }
-
-        /* Interfaz de Setup de Configuración */
         .setup-screen { display: flex; flex-direction: column; gap: 12px; max-width: 500px; width: 100%; margin-top: 40px; }
-
-        @keyframes floatTable { from { transform: translateY(0px); } to { transform: translateY(-4px); } }
-        @keyframes popUp { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     </style>
 </head>
 <body>
 
     <header>
         <h1>Event Planner Studio</h1>
-        <p>Distribución de asientos en la nube a través de Firebase Firestore</p>
+        <p>Distribución de asientos inteligente con panel lateral fijo y sincronizado</p>
     </header>
 
-    <!-- PANTALLA DE CONFIGURACIÓN DE SEGURIDAD -->
     <div id="setupInterface" class="glass-panel setup-screen" style="display: none;">
         <h3>🔑 Inicialización Segura</h3>
-        <p style="font-size: 0.8rem; color: #64748b;">Para no exponer tus llaves en tu código público de GitHub, introduce las credenciales de tu consola de Firebase una sola vez. Generaremos tu acceso exclusivo para marcadores.</p>
+        <p style="font-size: 0.8rem; color: #64748b;">Introduce las credenciales de tu consola de Firebase una sola vez para generar tu acceso exclusivo.</p>
         <div>
             <label style="font-size: 0.75rem; font-weight:600;">API Key:</label>
             <input type="text" id="setupApiKey" value="AIzaSyB1lFZ5cKH5U6pg-sgg6Scs10gww_NIUns">
@@ -130,15 +180,14 @@
         <button onclick="generateSecureLink()" style="margin-top: 10px;">Lanzar App y Crear Link Seguro</button>
     </div>
 
-    <!-- WORKSPACE PRINCIPAL -->
     <div id="appInterface" style="display: none; width: 100%; max-width: 1450px;">
         <div class="status-bar" id="statusBar">
-            🔧 Modo Edición Activo: <strong>Presiona sobre cualquier mesa</strong> para modificarla, eliminarla o editar los nombres de sus invitados.
+            🔧 Modo Edición Activo: Presiona sobre cualquier mesa para editarla o eliminarla.
         </div>
 
         <div class="container" id="mainWorkspace">
-            <!-- Panel Izquierdo -->
-            <div class="glass-panel">
+            <!-- Panel Izquierdo FIJO (Sticky Panel) -->
+            <div class="glass-panel sticky-panel">
                 <h3 style="font-size: 1.05rem; margin-bottom: 12px; color: #334155;">👥 Panel de Invitados</h3>
                 <div style="margin-bottom: 15px;">
                     <input type="text" id="searchBar" placeholder="🔍 Buscar por nombre..." oninput="renderPendingList()">
@@ -147,7 +196,7 @@
                 <div class="guest-list-container" id="pendingList"></div>
             </div>
 
-            <!-- Panel Derecho -->
+            <!-- Panel Derecho (Croquis con Scroll Largo) -->
             <div class="glass-panel">
                 <h3 style="font-size: 1.05rem; margin-bottom: 20px; color: #334155;">🍽️ Croquis General del Evento</h3>
                 <div class="salon-floor" id="salonFloor"></div>
@@ -155,7 +204,6 @@
         </div>
     </div>
 
-    <!-- MENÚ FLOTANTE UNIFICADO -->
     <div class="fab-wrapper" id="fabWrapper" style="display: none;">
         <div class="fab-menu">
             <button class="fab-child" data-label="Registrar Invitado" onclick="openAddGuestModal()">👤</button>
@@ -165,7 +213,7 @@
         <button class="fab-main" onclick="toggleFabMenu()">+</button>
     </div>
 
-    <!-- MODAL 1: Registrar Invitados -->
+    <!-- Modales -->
     <div class="modal-overlay" id="addGuestModal">
         <div class="modal-card">
             <h3>Registrar Invitado</h3>
@@ -180,7 +228,6 @@
         </div>
     </div>
 
-    <!-- MODAL 2: Agregar Mesa -->
     <div class="modal-overlay" id="addTableModal">
         <div class="modal-card">
             <h3>Nueva Mesa</h3>
@@ -206,7 +253,6 @@
         </div>
     </div>
 
-    <!-- MODAL 3: Configuración Avanzada -->
     <div class="modal-overlay" id="editTableModal">
         <div class="modal-card">
             <h3>Configuración Avanzada</h3>
@@ -214,7 +260,6 @@
             <input type="text" id="editTableName">
             <label>Capacidad (Asientos):</label>
             <input type="number" id="editTableCapacity" min="1" max="30">
-            
             <label>Color Temático:</label>
             <div class="color-selector" id="editColorSelector">
                 <div class="color-dot" data-color="slate" style="background: var(--color-slate);"></div>
@@ -226,10 +271,8 @@
                 <div class="color-dot" data-color="emerald" style="background: var(--color-emerald);"></div>
                 <div class="color-dot" data-color="taupe" style="background: var(--color-taupe);"></div>
             </div>
-
-            <label>✏️ Editar nombres de invitados en esta mesa:</label>
+            <label>✏️ Editar nombres en esta mesa:</label>
             <div class="edit-guests-list" id="editTableGuestsContainer"></div>
-
             <div class="modal-footer" style="justify-content: space-between; margin-top:25px;">
                 <button class="danger" onclick="submitTableDelete()">Eliminar Mesa</button>
                 <div style="display:flex; gap:6px;">
@@ -240,7 +283,6 @@
         </div>
     </div>
 
-    <!-- Carga Asíncrona Seguro de SDKs de Firebase (v10+) -->
     <script type="importmap">
       {
         "imports": {
@@ -254,12 +296,10 @@
         import { initializeApp } from "firebase/app";
         import { getFirestore, doc, setDoc, onSnapshot } from "firebase/firestore";
 
-        // Parámetros leídos dinámicamente desde los Query Params de la URL
         const urlParams = new URLSearchParams(window.location.search);
         const apiKey = urlParams.get('apiKey');
         const appId = urlParams.get('appId');
 
-        // Datos del proyecto fijos y públicos (No vulnerables)
         const baseConfig = {
             authDomain: "mesababy.firebaseapp.com",
             projectId: "mesababy",
@@ -278,7 +318,6 @@
         let selectedCreateColor = "slate";
         let selectedEditColor = "slate";
 
-        // Inicialización condicionada
         if (!apiKey || !appId) {
             document.getElementById('setupInterface').style.display = 'flex';
         } else {
@@ -289,7 +328,6 @@
                 document.getElementById('appInterface').style.display = 'block';
                 document.getElementById('fabWrapper').style.display = 'flex';
                 
-                // Escucha en tiempo real de la base de datos de Firestore
                 onSnapshot(doc(db, "salonData", "state"), (docSnap) => {
                     if (docSnap.exists()) {
                         const data = docSnap.data();
@@ -302,25 +340,18 @@
                     renderAll();
                 });
             } catch (error) {
-                alert("Error conectando a Firebase. Revisa las llaves provistas.");
-                window.location.href = window.location.pathname; 
+                alert("Error conectando a Firebase.");
             }
         }
 
-        // Subir estado consolidado a la nube
         async function syncWithFirebase() {
             if (!db) return;
-            await setDoc(doc(db, "salonData", "state"), {
-                guests: guests,
-                tables: tables
-            });
+            await setDoc(doc(db, "salonData", "state"), { guests: guests, tables: tables });
         }
 
-        // --- MANEJO DEL MENU FLOTANTE (FAB) ---
         window.toggleFabMenu = function() { document.getElementById('fabWrapper').classList.toggle('open'); }
         function closeFabMenu() { document.getElementById('fabWrapper').classList.remove('open'); }
 
-        // --- MODO EDICIÓN GLOBAL ---
         window.toggleEditMode = function() {
             isEditModeActive = !isEditModeActive;
             const workspace = document.getElementById('mainWorkspace');
@@ -336,7 +367,6 @@
             closeFabMenu();
         }
 
-        // --- GESTIÓN INVITADOS ---
         window.openAddGuestModal = function() {
             document.getElementById('guestNameInput').value = '';
             document.getElementById('guestCompanions').value = 0;
@@ -373,7 +403,6 @@
             syncWithFirebase();
         }
 
-        // --- MANEJO DE MESAS ---
         window.openAddTableModal = function() {
             const nextIndex = tables.length > 0 ? Math.max(...tables.map(t => t.id)) + 1 : 1;
             document.getElementById('addTableName').value = `Mesa ${nextIndex}`;
@@ -439,7 +468,7 @@
 
             const currentlySeated = guests.filter(g => g.tableId === activeEditTableId).length;
             if (capVal < currentlySeated) {
-                alert(`No puedes reducir asientos a ${capVal}. Tienes ocupadas actualmente ${currentlySeated} sillas.`);
+                alert(`No puedes reducir asientos a ${capVal}. Tienes ocupadas ${currentlySeated} sillas.`);
                 return;
             }
 
@@ -486,12 +515,7 @@
             });
         }
 
-        // --- RENDERIZADO VISUAL EN TIEMPO REAL ---
-        function renderAll() { 
-            renderPendingList(); 
-            renderSalonFloor(); 
-            setupDragAndDrop(); 
-        }
+        function renderAll() { renderPendingList(); renderSalonFloor(); setupDragAndDrop(); }
 
         function renderPendingList() {
             const container = document.getElementById('pendingList');
@@ -589,7 +613,6 @@
             });
         }
 
-        // --- MANEJO DRAG AND DROP CONECTADO A FIRESTONE ---
         function setupDragAndDrop() {
             const items = document.querySelectorAll('.guest-item, .chair.occupied');
             const targets = document.querySelectorAll('.table-container');
@@ -601,12 +624,18 @@
                     item.classList.add('dragging');
                     e.stopPropagation();
                 });
-                item.addEventListener('dragstart', (e) => {
-                    draggedGuestId = item.getAttribute('data-id');
-                    isChairDrag = item.classList.contains('chair');
-                    item.classList.add('dragging');
-                    e.stopPropagation();
+
+                item.addEventListener('drag', (e) => {
+                    if (e.clientY > 0) {
+                        const threshold = 100;
+                        if (e.clientY > window.innerHeight - threshold) {
+                            window.scrollBy(0, 15); 
+                        } else if (e.clientY < threshold) {
+                            window.scrollBy(0, -15); 
+                        }
+                    }
                 });
+
                 item.addEventListener('dragend', () => {
                     item.classList.remove('dragging');
                     draggedGuestId = null;
@@ -658,15 +687,12 @@
             });
         }
 
-        // Utilidad global de generación del Link Seguro URL
         window.generateSecureLink = function() {
             const apiVal = document.getElementById('setupApiKey').value.trim();
             const appVal = document.getElementById('setupAppId').value.trim();
             if(!apiVal || !appVal) return alert("Llena ambos campos.");
 
             const secureUrl = `${window.location.origin}${window.location.pathname}?apiKey=${encodeURIComponent(apiVal)}&appId=${encodeURIComponent(appVal)}`;
-            
-            // Redirigir de inmediato al enlace con los parámetros inyectados en memoria
             window.location.href = secureUrl;
         }
     </script>
